@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `pull_comment` saves a comment's ADF body to a local JSON file so long comments can be edited in place instead of being resent in full.
+- `update_comment` accepts `file`, reading the site, issue key and comment ID from the file and refusing to push when the comment changed on Jira since it was pulled (override with `force`).
+- `add_comment_rich` accepts `file`, and saves the comment it created so it can be edited the same way.
+
 ## [1.2.0] - 2026-08-06
 
 ### Added

@@ -118,7 +118,8 @@ Some MCP clients require OAuth discovery even for a local server. Jira MCP expos
 | `add_comment` | Add a plain-text comment |
 | `add_comment_rich` | Add an Atlassian Document Format comment |
 | `get_comments` | Read comments |
-| `update_comment` | Replace an existing comment |
+| `pull_comment` | Save a comment's ADF to a local file for editing |
+| `update_comment` | Replace an existing comment, from an edited file or inline content |
 | `get_attachments` | List issue attachments and referenced media IDs |
 | `read_attachment` | Read a bounded attachment; images are returned inline |
 | `download_attachment` | Download an attachment to a local file and return its path for direct parsing |
@@ -126,6 +127,16 @@ Some MCP clients require OAuth discovery even for a local server. Jira MCP expos
 | `upload_attachment` | Upload local files (screenshots, logs, documents) as issue attachments |
 | `get_transitions` | List available status transitions |
 | `transition_issue` | Transition an issue, optionally with a comment |
+
+## Editing long comments
+
+Resending a whole ADF document on every small change is slow and error-prone. Instead, work on a file:
+
+1. `pull_comment` writes the comment's ADF to `~/.jira-mcp/drafts/<site>/<KEY>-<commentId>.json`, pretty-printed so a single block can be edited on its own.
+2. Edit only the part you want to change in that file.
+3. `update_comment({ file })` pushes it back. The site, issue key and comment ID are remembered next to the file, so they can be omitted.
+
+The pull records the comment's `updated` timestamp. If somebody else edited the comment in the meantime, the push is rejected rather than silently overwriting their change; pull again and redo the edit, or pass `force: true`. `add_comment_rich` also saves what it posted, so a freshly created comment can be edited the same way without pulling first.
 
 ## Configuration
 

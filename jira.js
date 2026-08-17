@@ -122,6 +122,10 @@ export async function getComments(site, key, { maxResults = 50 } = {}) {
   return apiFetch(`/issue/${encodeURIComponent(key)}/comment?maxResults=${limit}&orderBy=created`, site);
 }
 
+export async function getComment(site, key, commentId) {
+  return apiFetch(`/issue/${encodeURIComponent(key)}/comment/${encodeURIComponent(commentId)}`, site);
+}
+
 export async function updateComment(site, key, commentId, body) {
   return apiFetch(`/issue/${encodeURIComponent(key)}/comment/${encodeURIComponent(commentId)}`, site, {
     method: 'PUT',

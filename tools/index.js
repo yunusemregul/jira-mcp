@@ -7,6 +7,7 @@ import { tool as updateIssue } from './update_issue.js';
 import { tool as addComment } from './add_comment.js';
 import { tool as addCommentRich } from './add_comment_rich.js';
 import { tool as getComments } from './get_comments.js';
+import { tool as pullComment } from './pull_comment.js';
 import { tool as updateComment } from './update_comment.js';
 import { tool as getAttachments } from './get_attachments.js';
 import { tool as readAttachment } from './read_attachment.js';
@@ -27,6 +28,7 @@ export const tools = [
   addComment,
   addCommentRich,
   getComments,
+  pullComment,
   updateComment,
   getAttachments,
   readAttachment,
