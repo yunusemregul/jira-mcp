@@ -4,7 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.3.1] - 2026-08-21
+
+### Changed
+
+- Web UI shows the running server version next to the "Jira MCP" title, setup guide, and tools modal, sourced from `/healthz`.
 
 ## [1.3.0] - 2026-08-17
 

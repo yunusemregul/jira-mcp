@@ -51,6 +51,13 @@ async function refreshStatus() {
 setInterval(refreshStatus, 5000);
 refreshStatus();
 
+fetch('/healthz').then(r => r.json()).then(s => {
+  document.title = `Jira MCP v${s.version}`;
+  for (const id of ['versionBadge', 'versionBadgeSetup', 'versionBadgeManifest']) {
+    document.getElementById(id).textContent = `v${s.version}`;
+  }
+}).catch(() => {});
+
 // ─── Site list ────────────────────────────────────────────────────────────────
 let sites = [];
 const connStates = {};
@@ -360,7 +367,7 @@ function renderLog() {
       return `<div class="log-entry">
         <div class="log-summary log-summary-system">
           <span class="log-sys-dot"></span>
-          <span class="log-preview">${esc(entry.client)} — ${esc(entry.preview)}</span>
+          <span class="log-preview">${esc(entry.client)} - ${esc(entry.preview)}</span>
           <span class="log-time">${fmtTime(entry.ts)}</span>
         </div>
       </div>`;

@@ -9,8 +9,8 @@
 <body>
 <div class="topbar">
   <div>
-    <h1>Jira MCP</h1>
-    <p class="subtitle">Jira Cloud — MCP Server</p>
+    <h1>Jira MCP <span class="version-badge" id="versionBadge"></span></h1>
+    <p class="subtitle">Jira Cloud - MCP Server</p>
   </div>
   <div style="display:flex;align-items:center;gap:8px">
     <button class="btn-theme" id="btnTheme" onclick="toggleTheme()" title="Toggle theme">☀</button>
@@ -91,7 +91,7 @@
 
     <label>Atlassian Account Email <span class="required">*</span></label>
     <input type="email" id="fUser" placeholder="you@example.com"/>
-    <div class="section-hint">Use your <strong>Atlassian account email</strong> — the same one you log into Jira with.</div>
+    <div class="section-hint">Use your <strong>Atlassian account email</strong> - the same one you log into Jira with.</div>
     <div class="field-error" id="errUser"></div>
 
     <label>API Token <span class="required">*</span></label>
@@ -127,8 +127,8 @@
   <div class="modal">
     <button class="modal-close" onclick="dismissModal()">✕</button>
     <div class="modal-header">
-      <div class="modal-logo">Jira MCP</div>
-      <p class="modal-subtitle">Jira Cloud — MCP Server</p>
+      <div class="modal-logo">Jira MCP <span class="version-badge" id="versionBadgeSetup"></span></div>
+      <p class="modal-subtitle">Jira Cloud - MCP Server</p>
     </div>
     <div class="modal-steps">
       <div class="modal-step done">
@@ -168,7 +168,7 @@
   <div class="modal modal-manifest">
     <button class="modal-close" onclick="closeManifest()">✕</button>
     <div class="modal-header" style="margin-bottom:20px">
-      <div class="modal-logo">Jira MCP</div>
+      <div class="modal-logo">Jira MCP <span class="version-badge" id="versionBadgeManifest"></span></div>
       <p class="modal-subtitle">Available MCP Tools</p>
     </div>
     <div id="manifestTools"></div>

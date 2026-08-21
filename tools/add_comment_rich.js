@@ -9,7 +9,7 @@ export const tool = {
   name: TOOL,
   category: 'write',
   description:
-    'Add a richly-formatted (ADF) comment to a Jira issue. Pass a full Atlassian Document Format doc as `adf` — { "version": 1, "type": "doc", "content": [...] } — supporting tables, panels, expands, code blocks, colored text, mentions, task lists, etc. Alternatively pass `file`, a local ADF JSON file. The created comment is also saved to a local file so later edits can be made with pull_comment / update_comment({ file }) instead of resending the whole body. For plain text, use add_comment instead. Call list_sites first to get siteId.',
+    'Add a richly-formatted (ADF) comment to a Jira issue. Pass a full Atlassian Document Format doc as `adf` - { "version": 1, "type": "doc", "content": [...] } - supporting tables, panels, expands, code blocks, colored text, mentions, task lists, etc. Alternatively pass `file`, a local ADF JSON file. The created comment is also saved to a local file so later edits can be made with pull_comment / update_comment({ file }) instead of resending the whole body. For plain text, use add_comment instead. Call list_sites first to get siteId.',
   inputSchema: {
     siteId: z.string().describe('Site ID from list_sites'),
     key: z.string().describe('Issue key, e.g. SCC-6087'),
@@ -50,7 +50,7 @@ export const tool = {
       }
 
       const out = saved
-        ? `Rich comment added to ${key} (id: ${result.id})\nSaved to ${saved} — edit that file and push with update_comment({ file }).`
+        ? `Rich comment added to ${key} (id: ${result.id})\nSaved to ${saved} - edit that file and push with update_comment({ file }).`
         : `Rich comment added to ${key} (id: ${result.id})`;
       mcpLog({ tool: TOOL, siteName: site.name, preview: `Rich comment added to ${key} (id: ${result.id})`, runId });
       return text(out);

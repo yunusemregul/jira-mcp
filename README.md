@@ -153,6 +153,12 @@ The CLI accepts these optional environment variables:
 | `JIRA_MARKITDOWN_TIMEOUT_MS` | `120000` | `attachment_to_markdown` conversion timeout |
 | `JIRA_MARKITDOWN_MAX_CHARS` | `200000` | Max Markdown characters returned by `attachment_to_markdown` |
 
+## Release Notes
+
+**v1.3.1** - Web UI shows the running server version next to the "Jira MCP" title, setup guide, and tools modal.
+
+See [CHANGELOG.md](CHANGELOG.md) for the full version history.
+
 ## Security
 
 - Keep the default loopback bind. Setting `HOST=0.0.0.0` exposes an unauthenticated local MCP service and Web UI; only do this behind a trusted authenticated reverse proxy.

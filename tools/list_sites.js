@@ -16,7 +16,7 @@ export const tool = {
         mcpLog({ tool: TOOL, preview: 'no sites', runId });
         return text('No Jira sites configured. Add one via the Jira MCP web UI.');
       }
-      const lines = sites.map(s => `- **${s.name}** (id: \`${s.id}\`) — ${s.siteUrl}`);
+      const lines = sites.map(s => `- **${s.name}** (id: \`${s.id}\`) - ${s.siteUrl}`);
       mcpLog({ tool: TOOL, preview: `${sites.length} site(s)`, runId });
       return text(`Configured Jira sites:\n\n${lines.join('\n')}`);
     } catch (e) {

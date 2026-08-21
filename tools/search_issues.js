@@ -25,7 +25,7 @@ export const tool = {
       const lines = [`Found ${issues.length} issue(s) on this page:\n`];
       for (const issue of issues) {
         const f = issue.fields;
-        lines.push(`${issue.key}  [${f.status?.name}]  ${f.priority?.name || '—'}  ${f.assignee?.displayName || 'Unassigned'}`);
+        lines.push(`${issue.key}  [${f.status?.name}]  ${f.priority?.name || '-'}  ${f.assignee?.displayName || 'Unassigned'}`);
         lines.push(`  ${f.summary}`);
         lines.push('');
       }

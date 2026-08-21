@@ -68,7 +68,7 @@ export async function convertToMarkdown(filePath) {
       throw new Error(`markitdown ("${label}") failed to convert this attachment: ${detail || e.code || 'unknown error'}`, { cause: e });
     }
   }
-  throw new Error(`markitdown is not available — tried ${attempts.join(', ')}.\n\n${INSTALL_HINT}`);
+  throw new Error(`markitdown is not available - tried ${attempts.join(', ')}.\n\n${INSTALL_HINT}`);
 }
 
 export const tool = {

@@ -28,7 +28,7 @@ export const tool = {
       const fields = await getAttachments(site, key);
       const attachments = fields.attachment || [];
 
-      // Media referenced inside comment ADF bodies (Jira "media" nodes) — surface their IDs.
+      // Media referenced inside comment ADF bodies (Jira "media" nodes) - surface their IDs.
       const referenced = new Set();
       for (const c of fields.comment?.comments || []) collectMediaIds(c.body, referenced);
 

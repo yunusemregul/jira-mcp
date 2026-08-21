@@ -9,7 +9,7 @@ export const tool = {
   name: TOOL,
   category: 'write',
   description:
-    'Edit an existing comment on a Jira issue (PUT). Provide `file` (a local ADF JSON file produced by pull_comment — the cheapest way to make small edits to a long comment), or `adf` (a full rich ADF doc), or `body` (plain text). The given content replaces the existing comment. With `file`, siteId/key/commentId are read from the file unless you pass them, and the push is rejected if the comment changed on Jira since it was pulled. Use get_comments to find the commentId. Call list_sites first to get siteId.',
+    'Edit an existing comment on a Jira issue (PUT). Provide `file` (a local ADF JSON file produced by pull_comment - the cheapest way to make small edits to a long comment), or `adf` (a full rich ADF doc), or `body` (plain text). The given content replaces the existing comment. With `file`, siteId/key/commentId are read from the file unless you pass them, and the push is rejected if the comment changed on Jira since it was pulled. Use get_comments to find the commentId. Call list_sites first to get siteId.',
   inputSchema: {
     siteId: z.string().optional().describe('Site ID from list_sites. Optional when `file` carries it.'),
     key: z.string().optional().describe('Issue key, e.g. SCC-6087. Optional when `file` carries it.'),
@@ -22,7 +22,7 @@ export const tool = {
       .boolean()
       .optional()
       .describe('With `file`, push even when the comment changed on Jira since it was pulled. Overwrites the newer remote version.'),
-    body: z.string().optional().describe('New comment text (plain text) — replaces the existing content. Omit if using file or adf.'),
+    body: z.string().optional().describe('New comment text (plain text) - replaces the existing content. Omit if using file or adf.'),
     adf: z
       .object({
         version: z.number().optional().describe('ADF version (defaults to 1)'),
