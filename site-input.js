@@ -1,4 +1,5 @@
 import { normalizeSiteUrl } from './jira.js';
+import { normalizePermissions } from './permissions.js';
 
 function requiredString(value, label, maxLength) {
   const result = typeof value === 'string' ? value.trim() : '';
@@ -18,5 +19,11 @@ export function normalizeSiteInput(body, { requireToken = true } = {}) {
   if (requireToken && !token) throw new Error('API token is required.');
   if (token.length > 4096) throw new Error('API token is too long.');
 
-  return { siteUrl, name, username, ...(token ? { token } : {}) };
+  return {
+    siteUrl,
+    name,
+    username,
+    ...(token ? { token } : {}),
+    ...(body.permissions === undefined ? {} : { permissions: normalizePermissions(body.permissions) }),
+  };
 }

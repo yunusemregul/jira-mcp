@@ -8,6 +8,8 @@ const TOOL = 'update_comment';
 export const tool = {
   name: TOOL,
   category: 'write',
+  requires: ['editComments'],
+  annotations: { destructiveHint: true },
   description:
     'Edit an existing comment on a Jira issue (PUT). Provide `file` (a local ADF JSON file produced by pull_comment - the cheapest way to make small edits to a long comment), or `adf` (a full rich ADF doc), or `body` (plain text). The given content replaces the existing comment. With `file`, siteId/key/commentId are read from the file unless you pass them, and the push is rejected if the comment changed on Jira since it was pulled. Use get_comments to find the commentId. Call list_sites first to get siteId.',
   inputSchema: {

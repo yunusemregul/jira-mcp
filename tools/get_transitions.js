@@ -7,6 +7,7 @@ const TOOL = 'get_transitions';
 export const tool = {
   name: TOOL,
   category: 'read',
+  requires: ['read'],
   description: 'Get available status transitions for a Jira issue. Use the IDs with transition_issue.',
   inputSchema: {
     siteId: z.string().describe('Site ID from list_sites'),

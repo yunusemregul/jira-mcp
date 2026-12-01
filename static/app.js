@@ -60,9 +60,11 @@ fetch('/healthz').then(r => r.json()).then(s => {
 
 // ─── Site list ────────────────────────────────────────────────────────────────
 let sites = [];
+let permissionDefs = [];
 const connStates = {};
 
 async function loadSites() {
+  if (!permissionDefs.length) permissionDefs = await fetch('/api/permissions').then(r => r.json());
   sites = await fetch('/api/sites').then(r => r.json());
   renderSites();
   refreshStatus();
@@ -84,6 +86,10 @@ function renderSites() {
       <div class="ws-info">
         <div class="ws-name">${esc(s.name)}</div>
         <div class="ws-slug">${esc(s.siteUrl)} · ${esc(s.username)}</div>
+        <div class="site-badges">${permissionDefs.map(p => {
+          const on = s.permissions[p.key];
+          return `<span class="badge ${on ? 'on' : 'off'}" title="${esc(p.label)}: ${esc(p.description)}">${esc(p.badge)} ${on ? 'ON' : 'OFF'}</span>`;
+        }).join('')}</div>
       </div>
       <div class="conn-status ${state}"><div class="conn-dot"></div>${connLabel}</div>
       <div class="ws-actions">
@@ -110,7 +116,29 @@ async function testSite(id) {
 }
 
 // ─── Form ─────────────────────────────────────────────────────────────────────
+function renderPermissions(permissions) {
+  const style = { Write: 'warning', Destructive: 'danger' };
+  const groups = [...new Set(permissionDefs.map(p => p.group))];
+  document.getElementById('permissionToggles').innerHTML = groups.map(group => `
+    <div class="toggle-section-label">${esc(group)}</div>
+    <div class="toggle-group">${permissionDefs.filter(p => p.group === group).map(p => `
+      <label class="toggle-item ${style[group] ?? ''}">
+        <span class="toggle-label">${esc(p.label)}<span class="toggle-desc">${esc(p.description)}</span></span>
+        <span class="toggle"><input type="checkbox" data-permission="${p.key}" ${(permissions?.[p.key] ?? p.default) ? 'checked' : ''}/><span class="slider"></span></span>
+      </label>`).join('')}
+    </div>`).join('');
+}
+
+function permissionInputs() {
+  return [...document.querySelectorAll('[data-permission]')];
+}
+
+function setReadOnly() {
+  for (const input of permissionInputs()) input.checked = input.dataset.permission === 'read';
+}
+
 function openForm(site = null) {
+  renderPermissions(site?.permissions);
   document.getElementById('editId').value = site?.id ?? '';
   document.getElementById('formTitle').textContent = site ? 'Edit Site' : 'Add Site';
   document.getElementById('fUrl').value = site?.siteUrl ?? '';
@@ -211,6 +239,7 @@ function getFormValues() {
     name: document.getElementById('fName').value.trim(),
     username: document.getElementById('fUser').value.trim(),
     token: document.getElementById('fToken').value.trim(),
+    permissions: Object.fromEntries(permissionInputs().map(input => [input.dataset.permission, input.checked])),
   };
 }
 
@@ -251,7 +280,7 @@ async function saveSite() {
   const isEdit = !!editId;
   if (!validateForm(v, !isEdit)) return;
 
-  const payload = { name: v.name, siteUrl: v.siteUrl, username: v.username };
+  const payload = { name: v.name, siteUrl: v.siteUrl, username: v.username, permissions: v.permissions };
   if (v.token) payload.token = v.token;
 
   document.getElementById('btnSave').disabled = true;

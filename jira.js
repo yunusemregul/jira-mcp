@@ -48,9 +48,11 @@ async function apiFetch(path, site, options = {}) {
   if (res.status === 204) return null;
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    const msgs = data?.errorMessages?.length ? data.errorMessages.join('; ')
-      : data?.message || `HTTP ${res.status} ${res.statusText}`;
-    throw new Error(msgs);
+    const details = [
+      ...(data?.errorMessages ?? []),
+      ...Object.entries(data?.errors ?? {}).map(([field, message]) => `${field}: ${message}`),
+    ];
+    throw new Error(details.join('; ') || data?.message || `HTTP ${res.status} ${res.statusText}`);
   }
   return data;
 }
@@ -109,6 +111,53 @@ export async function createIssue(site, fields) {
   return apiFetch('/issue', site, { method: 'POST', body: JSON.stringify({ fields }) });
 }
 
+export async function getEditCustomFields(site, key) {
+  const { fields = {} } = await apiFetch(`/issue/${encodeURIComponent(key)}/editmeta`, site);
+  return Object.entries(fields)
+    .filter(([id]) => id.startsWith('customfield_'))
+    .map(([id, field]) => ({ ...field, id }));
+}
+
+async function fetchAllPages(path, site, property) {
+  const all = [];
+  while (true) {
+    const page = await apiFetch(`${path}?startAt=${all.length}&maxResults=200`, site);
+    const items = page[property] ?? [];
+    all.push(...items);
+    if (!items.length || all.length >= page.total) return all;
+  }
+}
+
+export async function getCreateCustomFields(site, projectKey, issueType) {
+  const path = `/issue/createmeta/${encodeURIComponent(projectKey)}/issuetypes`;
+  const types = await fetchAllPages(path, site, 'issueTypes');
+  const type = types.find(t => t.id === issueType)
+    ?? types.find(t => t.name.toLowerCase() === issueType.toLowerCase());
+  if (!type) {
+    throw new Error(`Issue type "${issueType}" is not available in ${projectKey}. Available: ${types.map(t => t.name).join(', ') || 'none'}.`);
+  }
+  const fields = await fetchAllPages(`${path}/${encodeURIComponent(type.id)}`, site, 'fields');
+  return fields
+    .filter(field => field.fieldId?.startsWith('customfield_'))
+    .map(field => ({ ...field, id: field.fieldId }));
+}
+
+export async function createFilter(site, { name, jql, description, favourite }) {
+  return apiFetch('/filter', site, { method: 'POST', body: JSON.stringify({ name, jql, description, favourite }) });
+}
+
+export async function createDashboard(site, details) {
+  return apiFetch('/dashboard', site, { method: 'POST', body: JSON.stringify(details) });
+}
+
+export async function listAvailableGadgets(site) {
+  return apiFetch('/dashboard/gadgets', site);
+}
+
+export async function addDashboardGadget(site, dashboardId, gadget) {
+  return apiFetch(`/dashboard/${encodeURIComponent(dashboardId)}/gadget`, site, { method: 'POST', body: JSON.stringify(gadget) });
+}
+
 export async function updateIssue(site, key, fields) {
   return apiFetch(`/issue/${encodeURIComponent(key)}`, site, { method: 'PUT', body: JSON.stringify({ fields }) });
 }
@@ -131,6 +180,10 @@ export async function updateComment(site, key, commentId, body) {
     method: 'PUT',
     body: JSON.stringify({ body }),
   });
+}
+
+export async function deleteComment(site, key, commentId) {
+  return apiFetch(`/issue/${encodeURIComponent(key)}/comment/${encodeURIComponent(commentId)}`, site, { method: 'DELETE' });
 }
 
 export async function getAttachments(site, key) {
@@ -206,7 +259,7 @@ export function safeBasename(name, fallback, platform = process.platform) {
 // Stream a Jira attachment to a local file and return its absolute path (plus metadata).
 // destPath: exact output file (absolute, or resolved from JIRA_MCP_FILES_DIR, else cwd). destDir: directory to place the
 // attachment's own filename in. When neither is given, files land in os.tmpdir()/jira-mcp-attachments.
-export async function downloadAttachment(site, id, { destPath, destDir } = {}) {
+export async function downloadAttachment(site, id, { destPath, destDir, overwrite = true } = {}) {
   const url = `${BASE(site.siteUrl)}/attachment/content/${encodeURIComponent(id)}`;
   const res = await fetch(url, {
     headers: { ...makeHeaders(site), 'Accept': '*/*' },
@@ -232,7 +285,11 @@ export async function downloadAttachment(site, id, { destPath, destDir } = {}) {
     : join(destDir ? resolveLocalPath(destDir) : join(tmpdir(), 'jira-mcp-attachments'), filename);
 
   await mkdir(dirname(outPath), { recursive: true });
-  const fh = await open(outPath, 'w');
+  const fh = await open(outPath, overwrite ? 'w' : 'wx').catch(async e => {
+    await res.body.cancel().catch(() => {});
+    if (e.code !== 'EEXIST') throw e;
+    throw new Error(`File already exists: ${outPath}. Choose another path, or ask the user to enable Overwrite Local Files.`, { cause: e });
+  });
   const reader = res.body.getReader();
   let total = 0;
   try {

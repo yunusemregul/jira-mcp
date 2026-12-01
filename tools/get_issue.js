@@ -7,6 +7,7 @@ const TOOL = 'get_issue';
 export const tool = {
   name: TOOL,
   category: 'read',
+  requires: ['read'],
   description: 'Get full details of a Jira issue (summary, description, status, assignee, comments, etc.). Call list_sites first to get siteId.',
   inputSchema: {
     siteId: z.string().describe('Site ID from list_sites'),

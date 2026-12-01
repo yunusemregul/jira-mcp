@@ -14,6 +14,7 @@ function fmtSize(bytes) {
 export const tool = {
   name: TOOL,
   category: 'write',
+  requires: ['attachments'],
   description: 'Upload one or more local files as attachments on a Jira issue (screenshots, logs, documents). Pass absolute paths in filePaths; each file keeps its own basename as the attachment filename. Returns the created attachment ids, which can be embedded in an ADF comment as media nodes. Call list_sites first to get siteId.',
   inputSchema: {
     siteId: z.string().describe('Site ID from list_sites'),

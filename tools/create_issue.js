@@ -1,13 +1,15 @@
 import { z } from 'zod';
-import { createIssue, textToAdf } from '../jira.js';
-import { getSite, text, error, mcpLogStart, mcpLog } from './context.js';
+import { createIssue, getCreateCustomFields, textToAdf } from '../jira.js';
+import { buildCustomFields } from '../custom-fields.js';
+import { customFieldsSchema, getSite, text, error, mcpLogStart, mcpLog } from './context.js';
 
 const TOOL = 'create_issue';
 
 export const tool = {
   name: TOOL,
   category: 'write',
-  description: 'Create a new Jira issue. Call list_sites first to get siteId.',
+  requires: ({ customFields }) => (Object.keys(customFields ?? {}).length ? ['createIssues', 'customFields'] : ['createIssues']),
+  description: 'Create a new Jira issue, optionally with custom fields. Call get_custom_fields first when setting custom fields. Call list_sites first to get siteId.',
   inputSchema: {
     siteId: z.string().describe('Site ID from list_sites'),
     projectKey: z.string().describe('Project key, e.g. SCC'),
@@ -17,8 +19,9 @@ export const tool = {
     priority: z.string().optional().describe('Priority: Highest, High, Medium, Low, Lowest'),
     assigneeAccountId: z.string().optional().describe('Atlassian account ID of the assignee'),
     labels: z.array(z.string()).optional().describe('Labels to add'),
+    customFields: customFieldsSchema,
   },
-  handler: async ({ siteId, projectKey, summary, issueType = 'Task', description, priority, assigneeAccountId, labels }) => {
+  handler: async ({ siteId, projectKey, summary, issueType = 'Task', description, priority, assigneeAccountId, labels, customFields }) => {
     const site = await getSite(siteId);
     if (!site) return error(`Site "${siteId}" not found. Call list_sites to get valid IDs.`);
 
@@ -29,6 +32,10 @@ export const tool = {
       if (priority) fields.priority = { name: priority };
       if (assigneeAccountId) fields.assignee = { accountId: assigneeAccountId };
       if (labels?.length) fields.labels = labels;
+
+      if (Object.keys(customFields ?? {}).length) {
+        Object.assign(fields, buildCustomFields(await getCreateCustomFields(site, projectKey, issueType), customFields));
+      }
 
       const result = await createIssue(site, fields);
       const out = `Created: ${result.key}\nURL: ${site.siteUrl}/browse/${result.key}`;

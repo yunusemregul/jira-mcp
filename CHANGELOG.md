@@ -4,6 +4,26 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - 2026-12-01
+
+### Added
+
+- Access rights for each site, enforced by the server on every tool call. Set them in the Web UI (with a **Read only** shortcut), the Claude Desktop extension settings, or the `JIRA_MCP_ALLOW_*` variables in stdio mode. `list_sites` shows them.
+- `create_issue` and `update_issue` can set custom fields by name or ID. The new `get_custom_fields` tool lists the available fields, their types and allowed values.
+- `create_dashboard`, `get_dashboard_gadgets` and `add_dashboard_gadget` tools. New dashboards are private by default. Gadget settings, such as which filter to show, must be chosen in Jira.
+- `delete_comment` tool, off by default. It shows the comment first and deletes it only when called again with `confirmed: true`.
+- `create_filter` tool: creates a saved Jira filter from a JQL query and reports whether it is private or shared.
+- All tools now declare MCP annotations (`readOnlyHint`, `destructiveHint` and others), so clients such as Claude can separate read-only tools from write tools on their permission screen. `download_attachment` and `pull_comment` are not marked read-only because they can overwrite local files.
+
+### Changed
+
+- Editing existing comments with `update_comment` is now off by default, including for existing sites. Turn on **Edit Comments** to use it.
+- `download_attachment` and `pull_comment` no longer replace existing files at a path the caller chooses unless **Overwrite Local Files** is on. Saved drafts can still be pulled again.
+
+### Fixed
+
+- Jira errors tied to a specific field, such as a duplicate filter name or a missing required field, now show Jira's explanation instead of only `HTTP 400`.
+
 ## [1.4.0] - 2026-12-01
 
 ### Added

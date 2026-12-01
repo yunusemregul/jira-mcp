@@ -112,6 +112,13 @@
     <div class="section-hint">Create an API token at <strong>id.atlassian.com</strong> → Security → API tokens. When editing, leave this blank to keep the saved token.</div>
     <div class="field-error" id="errToken"></div>
 
+    <div class="section-divider">Access Rights</div>
+    <div class="access-hint">
+      <span>Changes apply as soon as you save. Jira's own permissions still apply.</span>
+      <button type="button" class="btn-ghost btn-sm" onclick="setReadOnly()">Read only</button>
+    </div>
+    <div id="permissionToggles"></div>
+
     <div id="connTestStatus" style="display:none;margin-top:10px"></div>
     <div class="form-actions">
       <button class="btn-del btn-sm" id="btnDelete" onclick="deleteCurrentSite()" style="display:none;margin-right:auto">Delete</button>

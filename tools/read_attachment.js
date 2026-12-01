@@ -7,6 +7,7 @@ const TOOL = 'read_attachment';
 export const tool = {
   name: TOOL,
   category: 'read',
+  requires: ['read'],
   description: 'Fetch a Jira attachment binary by attachmentId and return it as base64. Image attachments are returned inline so they can be viewed. Use get_attachments to find the attachmentId. Call list_sites first to get siteId.',
   inputSchema: {
     siteId: z.string().describe('Site ID from list_sites'),

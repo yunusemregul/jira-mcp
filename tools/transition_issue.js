@@ -7,6 +7,8 @@ const TOOL = 'transition_issue';
 export const tool = {
   name: TOOL,
   category: 'write',
+  requires: ({ comment }) => (comment ? ['transitions', 'addComments'] : ['transitions']),
+  annotations: { destructiveHint: true },
   description: 'Move a Jira issue to a different status. Get transition IDs with get_transitions first.',
   inputSchema: {
     siteId: z.string().describe('Site ID from list_sites'),

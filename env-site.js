@@ -1,4 +1,5 @@
 import { createHash } from 'crypto';
+import { PERMISSIONS, permissionEnvName } from './permissions.js';
 import { normalizeSiteInput } from './site-input.js';
 
 const SETTINGS = [
@@ -12,6 +13,18 @@ function settingValue(value) {
   return /^\$\{[^}]*\}$/.test(trimmed) ? '' : trimmed;
 }
 
+function readPermissions(env) {
+  const permissions = {};
+  for (const { key } of PERMISSIONS) {
+    const name = permissionEnvName(key);
+    const value = settingValue(env[name]).toLowerCase();
+    if (!value) continue;
+    if (value !== 'true' && value !== 'false') throw new Error(`${name} must be true or false.`);
+    permissions[key] = value === 'true';
+  }
+  return permissions;
+}
+
 export function readEnvironmentSite(env = process.env) {
   const [siteUrl, username, token] = SETTINGS.map(([name]) => settingValue(env[name]));
   delete env.JIRA_MCP_API_TOKEN;
@@ -23,7 +36,7 @@ export function readEnvironmentSite(env = process.env) {
   }
 
   try {
-    const site = normalizeSiteInput({ siteUrl, name: 'Jira', username, token });
+    const site = normalizeSiteInput({ siteUrl, name: 'Jira', username, token, permissions: readPermissions(env) });
     const { hostname } = new URL(site.siteUrl);
     const id = `env-${createHash('sha256').update(site.siteUrl).digest('hex').slice(0, 12)}`;
     return { id, ...site, name: hostname.slice(0, 100) };

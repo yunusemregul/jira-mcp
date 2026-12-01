@@ -74,6 +74,7 @@ export async function convertToMarkdown(filePath) {
 export const tool = {
   name: TOOL,
   category: 'read',
+  requires: ['read'],
   description: 'Convert a Jira attachment to Markdown using Microsoft markitdown and return the text. Handles spreadsheets (xlsx), Word (docx), PowerPoint (pptx), PDF, HTML, CSV, and more, producing readable Markdown (tables preserved) instead of base64. Requires markitdown on the server (falls back to "uvx markitdown"). Use get_attachments to find the attachmentId. Call list_sites first to get siteId.',
   inputSchema: {
     siteId: z.string().describe('Site ID from list_sites'),

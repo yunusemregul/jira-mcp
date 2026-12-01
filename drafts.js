@@ -49,6 +49,14 @@ export function assertAdfDoc(adf) {
   return adf;
 }
 
+export function assertDraftWritable(path) {
+  const target = resolveDraftPath(path);
+  const meta = metaPathFor(target);
+  if (existsSync(target) !== existsSync(meta)) {
+    throw new Error(`File already exists and is not a saved draft: ${existsSync(target) ? target : meta}. Choose another path, or ask the user to enable Overwrite Local Files.`);
+  }
+}
+
 export async function saveDraft({ path, adf, meta = {} }) {
   const target = resolveDraftPath(path);
   assertAdfDoc(adf);

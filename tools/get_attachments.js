@@ -14,6 +14,7 @@ function fmtSize(bytes) {
 export const tool = {
   name: TOOL,
   category: 'read',
+  requires: ['read'],
   description: 'List attachments on a Jira issue (often images). Returns each attachment id, filename, mimeType, size, and content URL. Also surfaces media IDs referenced inside comments. Use read_attachment with an id to view the binary. Call list_sites first to get siteId.',
   inputSchema: {
     siteId: z.string().describe('Site ID from list_sites'),

@@ -23,5 +23,5 @@ Public hosting is not supported: saved Jira accounts are not separated per user.
 - The server keeps the token in memory, removes it from its own environment variables before any tool runs, and never writes it to disk or logs or returns it from a tool. This does not protect the token from other software running as the same operating system user.
 - The extension marks the token as sensitive, so Claude Desktop is responsible for storing it. Other stdio clients may store it unencrypted.
 - Comment drafts and downloaded attachments are saved to local files and can contain private Jira data.
-- Tools act with the full Jira permissions of the token's account, and can read and write local files with the user's permissions. Review tool calls before approving them, and revoke tokens you no longer use.
+- Access rights limit what this server's tools can do, but not the token itself. Other software running as the same user may be able to change them. Allowed tools act with the Jira permissions of the token's account, and can read and write local files with the user's permissions. Review tool calls before approving them, and revoke tokens you no longer use.
 - The `.mcpb` file is not signed. Install it only from a source you trust. Its bundled dependencies change only when a newer file is installed.

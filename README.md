@@ -99,7 +99,7 @@ Open the newer `.mcpb` file the same way, and check your settings afterwards. Do
 Claude Code can connect to the HTTP server, which supports multiple saved sites. Node.js is required. Start the server and keep it running:
 
 ```bash
-npx --yes @yunusemregul/jira-mcp@1.4.0
+npx --yes @yunusemregul/jira-mcp@1.5.0
 ```
 
 Open `http://127.0.0.1:18433`, add a Jira site, email and API token, then register the server:
@@ -119,7 +119,7 @@ To update, stop the server and start it with the new version number. If it does 
 Start the HTTP server as shown for Claude Code. You can also install a pinned version globally:
 
 ```bash
-npm install --global @yunusemregul/jira-mcp@1.4.0
+npm install --global @yunusemregul/jira-mcp@1.5.0
 jira-mcp
 ```
 
@@ -152,7 +152,7 @@ Some MCP clients require OAuth discovery even for a local server. Jira MCP expos
 
 ### stdio
 
-`--stdio` needs version 1.4.0 or newer. Set your client's command to `npx` with the arguments `--yes`, `@yunusemregul/jira-mcp@1.4.0` and `--stdio`. Pass the three `JIRA_MCP_*` settings from [stdio settings](#stdio-settings-and-precedence) as environment variables. Your client may store them unencrypted.
+`--stdio` needs version 1.4.0 or newer. Set your client's command to `npx` with the arguments `--yes`, `@yunusemregul/jira-mcp@1.5.0` and `--stdio`. Pass the three `JIRA_MCP_*` settings from [stdio settings](#stdio-settings-and-precedence) as environment variables. Your client may store them unencrypted.
 
 ### Pin the version
 
@@ -177,13 +177,19 @@ Options:
 | `get_projects` | List or filter accessible Jira projects |
 | `search_issues` | Search issues with JQL and token-based pagination |
 | `get_issue` | Read issue details, comments, custom text fields, and attachments |
-| `create_issue` | Create an issue |
-| `update_issue` | Update summary, description, priority, assignee, or labels |
+| `get_custom_fields` | List the custom fields that can be set on an issue or issue type, with allowed values |
+| `create_issue` | Create an issue, including custom fields |
+| `create_filter` | Create a saved filter from a JQL query |
+| `create_dashboard` | Create an empty dashboard, private by default |
+| `get_dashboard_gadgets` | List the gadget types that can be added to dashboards |
+| `add_dashboard_gadget` | Add a gadget to a dashboard; its settings, such as the filter, are chosen in Jira |
+| `update_issue` | Update summary, description, priority, assignee, labels, or custom fields |
 | `add_comment` | Add a plain-text comment |
 | `add_comment_rich` | Add an Atlassian Document Format comment |
 | `get_comments` | Read comments |
 | `pull_comment` | Save a comment's ADF to a local file for editing |
 | `update_comment` | Replace an existing comment, from an edited file or inline content |
+| `delete_comment` | Permanently delete a comment, after showing it and asking for confirmation |
 | `get_attachments` | List issue attachments and referenced media IDs |
 | `read_attachment` | Read a bounded attachment; images are returned inline |
 | `download_attachment` | Download an attachment to a local file and return its path for direct parsing |
@@ -191,6 +197,37 @@ Options:
 | `upload_attachment` | Upload local files (screenshots, logs, documents) as issue attachments |
 | `get_transitions` | List available status transitions |
 | `transition_issue` | Transition an issue, optionally with a comment |
+
+### Access rights
+
+Each site has its own access rights, which the server checks on every tool call. In HTTP mode, change them in the Web UI under **Edit > Access Rights**. They apply as soon as you save, and **Read only** turns off everything except reading. In Claude Desktop, use the extension's settings, then turn the extension off and on. Other stdio clients can set the variables below to `true` or `false`. HTTP mode ignores these variables.
+
+| Right | Covers | Default | stdio variable |
+|---|---|---|---|
+| Read | List, search and read Jira data, including attachments | On | `JIRA_MCP_ALLOW_READ` |
+| Create Issues | `create_issue` | On | `JIRA_MCP_ALLOW_CREATE_ISSUES` |
+| Update Issues | Standard fields in `update_issue` | On | `JIRA_MCP_ALLOW_UPDATE_ISSUES` |
+| Custom Fields | Custom fields in `create_issue` and `update_issue` | On | `JIRA_MCP_ALLOW_CUSTOM_FIELDS` |
+| Add Comments | `add_comment`, `add_comment_rich` and comments added by `transition_issue` | On | `JIRA_MCP_ALLOW_ADD_COMMENTS` |
+| Change Status | `transition_issue` | On | `JIRA_MCP_ALLOW_TRANSITIONS` |
+| Upload Attachments | `upload_attachment` | On | `JIRA_MCP_ALLOW_ATTACHMENTS` |
+| Create Filters | `create_filter` | On | `JIRA_MCP_ALLOW_FILTERS` |
+| Create Dashboards | `create_dashboard`, and adding gadgets to dashboards the account can edit with `add_dashboard_gadget` | On | `JIRA_MCP_ALLOW_DASHBOARDS` |
+| Edit Comments | `update_comment`, which replaces existing text | **Off** | `JIRA_MCP_ALLOW_EDIT_COMMENTS` |
+| Delete Comments | `delete_comment`, which cannot be undone and also needs **Read** | **Off** | `JIRA_MCP_ALLOW_DELETE_COMMENTS` |
+| Overwrite Local Files | Lets `download_attachment` and `pull_comment` replace existing files at a path the caller chooses. Saved drafts can always be pulled again. | **Off** | `JIRA_MCP_ALLOW_OVERWRITE_FILES` |
+
+These defaults also apply to sites saved by older versions, so **editing comments is off after upgrading** until you turn it on. `list_sites` shows what is allowed on each site.
+
+Access rights limit this server's tools, not the Jira token. They do not stop other programs running as the same user, including AI clients with shell access, from changing the settings or using a saved token.
+
+### Tool annotations
+
+Every tool declares MCP annotations, which clients such as Claude can use to group tools on their permission screen and decide when to ask for approval. They are hints: they neither grant nor block access. The access rights above and the token's Jira permissions decide what a tool can do.
+
+- **Read-only:** tools that only list, search or read.
+- **Write:** tools that create or change Jira data. `update_issue`, `update_comment`, `transition_issue` and `delete_comment` are also marked destructive because they replace or remove existing data.
+- `download_attachment` and `pull_comment` only read from Jira, but are marked as destructive write tools because they can overwrite local files.
 
 ## Editing long comments
 
@@ -232,6 +269,8 @@ The CLI accepts these optional environment variables:
 In stdio mode, the site ID is based on the site URL. It stays the same across restarts and changes with the URL, so the site remembered in a draft from another Jira site is rejected. Comment drafts are still saved under `~/.jira-mcp/drafts`.
 
 ## Release Notes
+
+**v1.5.0** - Access rights for each site, custom fields, filters, dashboards and comment deletion. Editing and deleting comments are off by default.
 
 **v1.4.0** - Claude Desktop extension (`.mcpb`) and `--stdio` mode.
 

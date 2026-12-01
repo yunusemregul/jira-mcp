@@ -7,6 +7,7 @@ const TOOL = 'search_issues';
 export const tool = {
   name: TOOL,
   category: 'read',
+  requires: ['read'],
   description: 'Search Jira issues with JQL. Returns key, summary, status, assignee, priority. Call list_sites first.',
   inputSchema: {
     siteId: z.string().describe('Site ID from list_sites'),

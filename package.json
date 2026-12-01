@@ -1,6 +1,6 @@
 {
   "name": "@yunusemregul/jira-mcp",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Local MCP server for Jira Cloud - search, create, update, comment, transition and inspect attachments using an Atlassian API token",
   "keywords": [
     "mcp",
@@ -40,6 +40,8 @@
     "site-input.js",
     "jira.js",
     "storage.js",
+    "permissions.js",
+    "custom-fields.js",
     "drafts.js",
     ".env.example",
     "CHANGELOG.md",

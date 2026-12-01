@@ -3,7 +3,7 @@
   "name": "jira-mcp",
   "display_name": "Jira MCP",
   "description": "Search, read, create and update Jira Cloud issues from Claude Desktop",
-  "long_description": "Runs locally on your computer and connects directly to Jira Cloud with your Atlassian account email and API token. Claude can do whatever your Jira account is allowed to do, so review write actions before approving them.\n\nConverting attachments to Markdown also needs the optional markitdown program. All other tools work without it.",
+  "long_description": "Runs locally on your computer and connects directly to Jira Cloud with your Atlassian account email and API token. Claude can use the actions you allow in the settings, within your Jira account's permissions. Editing or deleting comments and overwriting local files are off by default. Review write actions before approving them.\n\nConverting attachments to Markdown also needs the optional markitdown program. All other tools work without it.",
   "author": {
     "name": "Yunus Emre Gül",
     "url": "https://github.com/yunusemregul"

@@ -69,18 +69,21 @@ async function runSession(t, env, calls) {
 
 test('stdio uses only the environment site and exits when stdin closes', { timeout: 20_000 }, async t => {
   const { id } = readEnvironmentSite({ ...settings });
-  const session = await runSession(t, settings, [
+  const session = await runSession(t, { ...settings, JIRA_MCP_ALLOW_EDIT_COMMENTS: 'true', JIRA_MCP_ALLOW_FILTERS: 'false' }, [
     { name: 'list_sites', arguments: {} },
     { name: 'get_projects', arguments: { siteId: 'saved' } },
     { name: 'update_comment', arguments: { siteId: id, key: 'A-1', commentId: '1', file: 'missing.json' } },
     { name: 'upload_attachment', arguments: { siteId: id, key: 'A-1', filePaths: ['missing.txt'] } },
+    { name: 'create_filter', arguments: { siteId: id, name: 'x', jql: 'project = A' } },
   ]);
-  assert.equal(session.tools.length, 18);
-  const [sites, saved, draft, upload] = session.results.map(result => result.content[0].text);
+  assert.equal(session.tools.length, 24);
+  assert.ok(session.tools.every(tool => typeof tool.annotations?.readOnlyHint === 'boolean'));
+  const [sites, saved, draft, upload, filter] = session.results.map(result => result.content[0].text);
   assert.ok(sites.includes(id));
   assert.match(sites, /https:\/\/example\.atlassian\.net/);
   assert.doesNotMatch(sites, /Saved account/);
   assert.match(saved, /Site "saved" not found/);
+  assert.match(filter, /Disabled permission: Create Filters/);
   assert.match(draft, /Draft file not found/);
   assert.ok(upload.includes(join(tmpdir(), 'jira-mcp-attachments', 'missing.txt')));
   assert.equal(session.stderr, '');
@@ -109,10 +112,15 @@ test('environment settings are validated and the token is removed from the envir
   assert.equal(readEnvironmentSite({ ...settings }).id, site.id);
   assert.notEqual(readEnvironmentSite({ ...settings, JIRA_MCP_SITE_URL: 'https://other.atlassian.net' }).id, site.id);
 
+  assert.deepEqual(readEnvironmentSite({
+    ...settings, JIRA_MCP_ALLOW_READ: 'false', JIRA_MCP_ALLOW_FILTERS: '${user_config.allow_filters}',
+  }).permissions, { read: false });
+
   const invalid = (overrides, pattern) => assert.throws(() => readEnvironmentSite({ ...settings, ...overrides }), pattern);
   invalid({ JIRA_MCP_SITE_URL: 'example.atlassian.net' }, /not a valid URL/);
   invalid({ JIRA_MCP_SITE_URL: 'http://example.atlassian.net' }, /must use HTTPS/);
   invalid({ JIRA_MCP_SITE_URL: 'https://u:p@example.atlassian.net' }, /must not contain credentials/);
+  invalid({ JIRA_MCP_ALLOW_READ: 'no' }, /JIRA_MCP_ALLOW_READ must be true or false/);
   invalid({ JIRA_MCP_EMAIL: 'invalid' }, /valid Atlassian account email/);
   invalid({ JIRA_MCP_API_TOKEN: '${user_config.api_token}' }, /Missing: Atlassian API token/);
 });

@@ -10,6 +10,7 @@ import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import { listSites, getSite, createSite, updateSite, deleteSite } from './storage.js';
 import { testConnection } from './jira.js';
 import { createMcpInstance, version } from './mcp.js';
+import { PERMISSIONS, resolvePermissions } from './permissions.js';
 import { normalizeSiteInput } from './site-input.js';
 import { tools as allTools } from './tools/index.js';
 import { getMcpLogBuffer, attachLogClient, detachLogClient, mcpLogSystem } from './tools/context.js';
@@ -104,10 +105,12 @@ app.post('/token', (_req, res) => {
 
 function publicSite(site) {
   const { token, ...safe } = site;
-  return { ...safe, hasToken: Boolean(token) };
+  return { ...safe, permissions: resolvePermissions(site), hasToken: Boolean(token) };
 }
 
 // ─── Sites API ────────────────────────────────────────────────────────────────
+app.get('/api/permissions', (_req, res) => res.json(PERMISSIONS));
+
 app.get('/api/sites', async (_req, res) => res.json((await listSites()).map(publicSite)));
 
 app.post('/api/sites', async (req, res) => {

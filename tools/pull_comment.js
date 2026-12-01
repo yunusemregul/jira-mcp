@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { getComment } from '../jira.js';
-import { draftPathFor, saveDraft } from '../drafts.js';
+import { assertDraftWritable, draftPathFor, saveDraft } from '../drafts.js';
+import { resolvePermissions } from '../permissions.js';
 import { getSite, text, error, mcpLogStart, mcpLog } from './context.js';
 
 const TOOL = 'pull_comment';
@@ -8,6 +9,8 @@ const TOOL = 'pull_comment';
 export const tool = {
   name: TOOL,
   category: 'read',
+  requires: ['read'],
+  annotations: { readOnlyHint: false, destructiveHint: true },
   description:
     'Fetch one Jira comment and save its ADF body to a local JSON file, then edit that file and push it back with update_comment({ file }). Use this instead of resending the whole comment on every edit: pull, change only the part you need in the file, push. Pulling again overwrites the file with the current remote content, so always pull right before editing. Call list_sites first to get siteId.',
   inputSchema: {
@@ -30,6 +33,8 @@ export const tool = {
       if (!adf || adf.type !== 'doc') {
         throw new Error('Comment body is not an ADF document; it cannot be pulled to a file.');
       }
+
+      if (path && !resolvePermissions(site).overwriteFiles) assertDraftWritable(path);
 
       const target = await saveDraft({
         path: path ?? draftPathFor(siteId, key, commentId),

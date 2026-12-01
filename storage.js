@@ -3,6 +3,7 @@ import { existsSync } from 'fs';
 import { randomBytes, randomUUID } from 'crypto';
 import { join } from 'path';
 import { homedir } from 'os';
+import { resolvePermissions } from './permissions.js';
 
 const DATA_DIR = process.env.JIRA_MCP_DATA_DIR || join(homedir(), '.jira-mcp');
 const FILE = join(DATA_DIR, 'sites.json');
@@ -55,7 +56,8 @@ export async function updateSite(id, data) {
   const sites = await load();
   const i = sites.findIndex(s => s.id === id);
   if (i === -1) throw new Error('Site not found');
-  sites[i] = { ...sites[i], ...data };
+  const permissions = data.permissions && { ...resolvePermissions(sites[i]), ...data.permissions };
+  sites[i] = { ...sites[i], ...data, ...(permissions ? { permissions } : {}) };
   await save(sites);
   return sites[i];
 }

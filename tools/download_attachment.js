@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { downloadAttachment } from '../jira.js';
+import { resolvePermissions } from '../permissions.js';
 import { getSite, text, error, mcpLogStart, mcpLog } from './context.js';
 
 const TOOL = 'download_attachment';
@@ -14,7 +15,9 @@ function fmtSize(bytes) {
 export const tool = {
   name: TOOL,
   category: 'read',
-  description: 'Download a Jira attachment to a local file and return its absolute path, so the client can open or parse it directly (spreadsheets, PDFs, documents, archives) instead of decoding base64. By default the file is written to the OS temp directory under its original filename; pass destPath for an exact output file or destDir for a target directory. Use get_attachments to find the attachmentId. Call list_sites first to get siteId.',
+  requires: ['read'],
+  annotations: { readOnlyHint: false, destructiveHint: true },
+  description: 'Download a Jira attachment to a local file and return its absolute path, so the client can open or parse it directly (spreadsheets, PDFs, documents, archives) instead of decoding base64. By default the file is written to the OS temp directory under its original filename; pass destPath for an exact output file or destDir for a target directory. Replacing an existing file there needs the Overwrite Local Files permission. Use get_attachments to find the attachmentId. Call list_sites first to get siteId.',
   inputSchema: {
     siteId: z.string().describe('Site ID from list_sites'),
     attachmentId: z.string().describe('Attachment ID (from get_attachments)'),
@@ -27,7 +30,11 @@ export const tool = {
 
     const runId = mcpLogStart({ tool: TOOL, siteName: site.name, preview: `attachment ${attachmentId}` });
     try {
-      const { path, mimeType, size, filename } = await downloadAttachment(site, attachmentId, { destPath, destDir });
+      const { path, mimeType, size, filename } = await downloadAttachment(site, attachmentId, {
+        destPath,
+        destDir,
+        overwrite: !(destPath || destDir) || resolvePermissions(site).overwriteFiles,
+      });
       const out = [
         `Downloaded attachment ${attachmentId} (${filename})`,
         `  path: ${path}`,

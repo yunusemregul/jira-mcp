@@ -8,6 +8,7 @@ const TOOL = 'add_comment_rich';
 export const tool = {
   name: TOOL,
   category: 'write',
+  requires: ['addComments'],
   description:
     'Add a richly-formatted (ADF) comment to a Jira issue. Pass a full Atlassian Document Format doc as `adf` - { "version": 1, "type": "doc", "content": [...] } - supporting tables, panels, expands, code blocks, colored text, mentions, task lists, etc. Alternatively pass `file`, a local ADF JSON file. The created comment is also saved to a local file so later edits can be made with pull_comment / update_comment({ file }) instead of resending the whole body. For plain text, use add_comment instead. Call list_sites first to get siteId.',
   inputSchema: {

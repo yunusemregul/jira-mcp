@@ -7,6 +7,7 @@ const TOOL = 'get_comments';
 export const tool = {
   name: TOOL,
   category: 'read',
+  requires: ['read'],
   description: 'Get all comments on a Jira issue. Call list_sites first to get siteId.',
   inputSchema: {
     siteId: z.string().describe('Site ID from list_sites'),

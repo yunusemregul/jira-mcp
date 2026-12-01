@@ -7,6 +7,7 @@ const TOOL = 'get_projects';
 export const tool = {
   name: TOOL,
   category: 'read',
+  requires: ['read'],
   description: 'List Jira projects accessible to the authenticated user. Call list_sites first.',
   inputSchema: {
     siteId: z.string().describe('Site ID from list_sites'),

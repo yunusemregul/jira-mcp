@@ -3,12 +3,28 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PERMISSIONS, permissionEnvName } from '../permissions.js';
 import { tools } from '../tools/index.js';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const readJson = path => JSON.parse(readFileSync(join(root, path), 'utf8'));
 const pkg = readJson('package.json');
 const { manifest_version, name, display_name, ...rest } = readJson('mcpb/manifest.template.json');
+const permissionConfig = PERMISSIONS.map(p => [permissionEnvName(p.key).replace('JIRA_MCP_', '').toLowerCase(), p]);
+rest.server.mcp_config.env = {
+  ...rest.server.mcp_config.env,
+  ...Object.fromEntries(permissionConfig.map(([id, p]) => [permissionEnvName(p.key), `\${user_config.${id}}`])),
+};
+rest.user_config = {
+  ...rest.user_config,
+  ...Object.fromEntries(permissionConfig.map(([id, p]) => [id, {
+    type: 'boolean',
+    title: `${p.group}: ${p.label}`,
+    description: p.description,
+    default: p.default,
+    required: false,
+  }])),
+};
 const manifest = {
   manifest_version,
   name,
@@ -30,7 +46,7 @@ mkdirSync(stage, { recursive: true });
 
 const runtimeFiles = [
   'bin/jira-mcp.mjs', 'tools', 'stdio.js', 'mcp.js', 'env-site.js', 'site-input.js',
-  'storage.js', 'jira.js', 'drafts.js', 'package.json', 'package-lock.json', 'LICENSE',
+  'storage.js', 'jira.js', 'drafts.js', 'permissions.js', 'custom-fields.js', 'package.json', 'package-lock.json', 'LICENSE',
 ];
 for (const file of runtimeFiles) {
   cpSync(join(root, file), join(stage, file), {
