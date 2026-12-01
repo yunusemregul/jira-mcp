@@ -26,6 +26,9 @@ Usage:
   jira-mcp [options]
 
 Options:
+      --stdio   Serve MCP over stdin/stdout without HTTP, a port or the Web UI.
+                Uses JIRA_MCP_SITE_URL, JIRA_MCP_EMAIL and JIRA_MCP_API_TOKEN;
+                never reads sites.json
   -p, --port    Port to listen on (default: 18433, env: PORT)
       --host    Host to bind (default: 127.0.0.1, env: HOST)
   -v, --version Print version
@@ -36,18 +39,27 @@ Options:
 
 if (flag('--version') || flag('-v')) { console.log(version); process.exit(0); }
 
-const port = option('--port', '-p');
-if (port) {
-  const parsed = Number(port);
-  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
-    console.error('Port must be an integer between 1 and 65535.');
-    process.exit(1);
-  }
-  process.env.PORT = port;
+if (flag('--stdio')) {
+  const { startStdio } = await import('../stdio.js');
+  await startStdio();
+} else {
+  await startHttp();
 }
 
-const host = option('--host');
-if (host) process.env.HOST = host;
+async function startHttp() {
+  const port = option('--port', '-p');
+  if (port) {
+    const parsed = Number(port);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
+      console.error('Port must be an integer between 1 and 65535.');
+      process.exit(1);
+    }
+    process.env.PORT = port;
+  }
 
-const { startServer } = await import('../server.js');
-startServer();
+  const host = option('--host');
+  if (host) process.env.HOST = host;
+
+  const { startServer } = await import('../server.js');
+  startServer();
+}

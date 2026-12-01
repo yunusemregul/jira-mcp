@@ -7,17 +7,25 @@ import { homedir } from 'os';
 const DATA_DIR = process.env.JIRA_MCP_DATA_DIR || join(homedir(), '.jira-mcp');
 const FILE = join(DATA_DIR, 'sites.json');
 
+let fixedSite = null;
+
+export function useFixedSite(provider) {
+  fixedSite = provider;
+}
+
 async function ensureDataDir() {
   await mkdir(DATA_DIR, { recursive: true, mode: 0o700 });
   await chmod(DATA_DIR, 0o700);
 }
 
 async function load() {
+  if (fixedSite) return [fixedSite()];
   if (!existsSync(FILE)) return [];
   return JSON.parse(await readFile(FILE, 'utf8'));
 }
 
 async function save(sites) {
+  if (fixedSite) throw new Error('Saved sites cannot be changed in stdio mode.');
   await ensureDataDir();
   const temporaryFile = join(DATA_DIR, `.sites-${process.pid}-${randomUUID()}.tmp`);
   await writeFile(temporaryFile, `${JSON.stringify(sites, null, 2)}\n`, { mode: 0o600 });

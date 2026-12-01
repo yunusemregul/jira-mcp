@@ -1,6 +1,6 @@
 {
   "name": "@yunusemregul/jira-mcp",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "description": "Local MCP server for Jira Cloud - search, create, update, comment, transition and inspect attachments using an Atlassian API token",
   "keywords": [
     "mcp",
@@ -34,6 +34,10 @@
     "tools",
     "static",
     "server.js",
+    "mcp.js",
+    "stdio.js",
+    "env-site.js",
+    "site-input.js",
     "jira.js",
     "storage.js",
     "drafts.js",
@@ -46,17 +50,19 @@
   },
   "scripts": {
     "start": "node server.js",
+    "build:mcpb": "node scripts/build-mcpb.mjs",
     "lint": "eslint .",
     "test": "node --test",
     "verify": "npm run lint && npm test",
     "prepublishOnly": "npm run verify"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.27.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "express": "^5.2.1",
-    "zod": "^4.3.6"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@anthropic-ai/mcpb": "2.1.2",
     "@eslint/js": "^10.0.1",
     "eslint": "^10.7.0",
     "globals": "^17.7.0"

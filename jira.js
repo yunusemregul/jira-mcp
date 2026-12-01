@@ -186,15 +186,25 @@ function filenameFromContentDisposition(header) {
   return plain ? plain[1].trim() : null;
 }
 
+function resolveLocalPath(path) {
+  return isAbsolute(path) ? path : resolve(process.env.JIRA_MCP_FILES_DIR || '.', path);
+}
+
 // Keep only a safe basename so a server-supplied filename can never escape the target directory.
-function safeBasename(name, fallback) {
+export function safeBasename(name, fallback, platform = process.platform) {
   const base = basename(String(name || '').replace(/\\/g, '/'));
-  const cleaned = base.replace(/[/\0]/g, '').trim();
+  let cleaned = base.replace(/[/\0]/g, '').trim();
+  if (platform === 'win32') {
+    cleaned = cleaned
+      .replace(/[<>:"|?*\p{Cc}]/gu, '_')
+      .replace(/[. ]+$/, '')
+      .replace(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?=\.|$)/i, '_$1');
+  }
   return cleaned && cleaned !== '.' && cleaned !== '..' ? cleaned : fallback;
 }
 
 // Stream a Jira attachment to a local file and return its absolute path (plus metadata).
-// destPath: exact output file (absolute, or resolved from cwd). destDir: directory to place the
+// destPath: exact output file (absolute, or resolved from JIRA_MCP_FILES_DIR, else cwd). destDir: directory to place the
 // attachment's own filename in. When neither is given, files land in os.tmpdir()/jira-mcp-attachments.
 export async function downloadAttachment(site, id, { destPath, destDir } = {}) {
   const url = `${BASE(site.siteUrl)}/attachment/content/${encodeURIComponent(id)}`;
@@ -218,8 +228,8 @@ export async function downloadAttachment(site, id, { destPath, destDir } = {}) {
   const mimeType = res.headers.get('content-type') || 'application/octet-stream';
   const filename = safeBasename(filenameFromContentDisposition(res.headers.get('content-disposition')), `attachment-${id}`);
   const outPath = destPath
-    ? (isAbsolute(destPath) ? destPath : resolve(destPath))
-    : join(destDir ? (isAbsolute(destDir) ? destDir : resolve(destDir)) : join(tmpdir(), 'jira-mcp-attachments'), filename);
+    ? resolveLocalPath(destPath)
+    : join(destDir ? resolveLocalPath(destDir) : join(tmpdir(), 'jira-mcp-attachments'), filename);
 
   await mkdir(dirname(outPath), { recursive: true });
   const fh = await open(outPath, 'w');
@@ -254,7 +264,7 @@ export async function uploadAttachments(site, key, filePaths) {
 
   const form = new FormData();
   for (const p of paths) {
-    const abs = isAbsolute(p) ? p : resolve(p);
+    const abs = resolveLocalPath(p);
     const info = await stat(abs).catch(() => null);
     if (!info) throw new Error(`File not found: ${abs}`);
     if (!info.isFile()) throw new Error(`Not a file: ${abs}`);

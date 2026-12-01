@@ -18,7 +18,7 @@ export const tool = {
   inputSchema: {
     siteId: z.string().describe('Site ID from list_sites'),
     key: z.string().describe('Issue key, e.g. SCC-6087'),
-    filePaths: z.array(z.string()).min(1).describe('Absolute paths of the files to upload (relative paths resolve from the server cwd)'),
+    filePaths: z.array(z.string()).min(1).describe('Absolute paths of the files to upload (relative paths resolve from JIRA_MCP_FILES_DIR: a temp folder in stdio mode, the server cwd otherwise)'),
   },
   handler: async ({ siteId, key, filePaths }) => {
     const site = await getSite(siteId);

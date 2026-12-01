@@ -7,10 +7,16 @@
 
 A local [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server for Jira Cloud. It lets AI clients such as Codex and Claude search issues, inspect descriptions and comments, create or update issues, add rich comments, transition statuses, and read attachments.
 
-Jira access uses an Atlassian account email and API token. Credentials stay on your machine in `~/.jira-mcp/sites.json`; the server binds to `127.0.0.1` by default.
+Jira access uses an Atlassian account email and API token. There are two ways to run it, both on your own machine:
+
+- **Claude Desktop extension (stdio):** one Jira site, set in Claude Desktop's extension settings. It opens no port and does not save the token itself.
+- **HTTP server:** multiple sites, managed in a local Web UI and saved in `~/.jira-mcp/sites.json`. It binds to `127.0.0.1` by default.
+
+Instructions: [Claude Desktop](#claude-desktop) · [Claude Code](#claude-code) · [Other clients](#other-clients)
 
 ## Features
 
+- Claude Desktop extension (`.mcpb`) and stdio mode
 - Streamable HTTP MCP endpoint with legacy SSE compatibility
 - Local Web UI for configuring multiple Jira Cloud sites
 - JQL search using Jira Cloud's enhanced `/rest/api/3/search/jql` API
@@ -23,7 +29,7 @@ Jira access uses an Atlassian account email and API token. Credentials stay on y
 
 ## Requirements
 
-- Node.js 22.14 or newer
+- Node.js 22.14 or newer (provided by Claude Desktop for the extension if its built-in version is new enough)
 - A Jira Cloud site
 - An Atlassian account email and API token from [Atlassian account security](https://id.atlassian.com/manage-profile/security/api-tokens)
 - Optional: [Microsoft markitdown](https://github.com/microsoft/markitdown) for the `attachment_to_markdown` tool
@@ -45,34 +51,79 @@ JIRA_MARKITDOWN_CMD="/opt/venv/bin/markitdown"
 
 If none of these are present, `attachment_to_markdown` returns an error naming each command it tried and how to install it. **Nothing else is affected** — the server starts normally and every other tool, including `download_attachment`, works with no Python installed.
 
-## Installation
+## Claude Desktop
 
-### Run with npx
+For Claude Desktop on Windows and macOS. Open a `.mcpb` file and fill in a form. You do not need a terminal, Node.js, npm, `mcp-remote`, a startup script, config editing or a separately running server.
+
+The extension runs **on your computer**, inside Claude Desktop. It is not a solution for cloud sessions, claude.ai in a browser or the mobile apps. A custom connector cannot replace it, because Claude connects to those from Anthropic's servers, which cannot reach your `localhost`.
+
+### 1. Get an Atlassian API token
+
+1. Sign in to [Atlassian account security](https://id.atlassian.com/manage-profile/security/api-tokens) with the account you use for Jira.
+2. Click **Create API token**, not the option with scopes. Scoped tokens use a different API address, which this server does not support.
+3. Enter a name and expiry date, create the token, and copy it. Atlassian shows it only once. If you cannot create one, ask your Atlassian administrator.
+
+### 2. Install
+
+1. Update Claude Desktop, then save the `jira-mcp-<version>.mcpb` file you were given, from a source you trust. Do not unzip it.
+2. Double-click the file. If it does not open in Claude Desktop, drag it into the Claude Desktop window, or use **Install Extension…** in the Extensions **Advanced settings**. To find Extensions, go to **Settings > Desktop app > Manage** (or **Settings > Extensions** in the older layout). On Windows this works without finding any config file, including for the Microsoft Store build.
+3. Install the extension and fill in the form:
+   - **Jira site URL**: only the start of your Jira address, such as `https://your-company.atlassian.net`. Leave out anything after `.atlassian.net`, such as `/jira/...` or `/browse/...`.
+   - **Atlassian account email**: the email you use to sign in to Jira.
+   - **Atlassian API token**: the token from step 1.
+4. Enable the extension, start a new chat and ask: *"List my Jira sites, then list my Jira projects."* Listing sites only checks the settings. Listing projects also checks that Jira accepts your login.
+
+On work computers, an administrator may need to allow custom extensions.
+
+### Update
+
+Open the newer `.mcpb` file the same way, and check your settings afterwards. Do not rely on automatic updates for a file you installed yourself. To replace an expired token, create a new one, enter it in the extension's settings, then turn the extension off and on. If you uninstall the extension, also revoke its token on the Atlassian page.
+
+### Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| The file does not open, or Windows asks for an app | Use **Install Extension…** as described in step 2. Check that the file name still ends in `.mcpb`. |
+| Installation is blocked | Ask your Claude or IT administrator whether custom extensions are allowed. |
+| Incompatible Node.js version | Update Claude Desktop. The extension needs Node.js 22.14 or newer, and older versions of Claude Desktop may include an older one. |
+| No Jira tools | Check that the extension is on and all three fields are filled in, then fully quit and reopen Claude Desktop. |
+| "Not configured" or "settings are invalid" | Correct the setting named in the message, then turn the extension off and on. |
+| HTTP 401, or no projects listed | Check the email, then create a new token without scopes. It may have expired. |
+| HTTP 404 | Check that the site URL has nothing after `.atlassian.net`. Jira also returns this for issues your account cannot see. |
+| `fetch failed` | Check your internet connection, VPN and proxy. Your IT team may need to allow access to your Jira site. |
+| "markitdown is not available" | Only `attachment_to_markdown` needs it. See [Optional: markitdown](#optional-markitdown), or use `download_attachment`. |
+| Something else | Open the server's log from the local MCP servers section of Claude Desktop's settings. Remove private Jira information before sharing it. |
+
+## Claude Code
+
+Claude Code can connect to the HTTP server, which supports multiple saved sites. Node.js is required. Start the server and keep it running:
 
 ```bash
-npx --yes @yunusemregul/jira-mcp@latest
+npx --yes @yunusemregul/jira-mcp@1.4.0
 ```
 
-### Install globally
+Open `http://127.0.0.1:18433`, add a Jira site, email and API token, then register the server:
 
 ```bash
-npm install --global @yunusemregul/jira-mcp
+claude mcp add --transport sse jira-mcp http://127.0.0.1:18433/mcp/sse
+```
+
+This works only when Claude Code runs on the same machine, not in cloud sessions.
+
+To update, stop the server and start it with the new version number. If it does not connect, check that the server is running and that `http://127.0.0.1:18433/healthz` responds.
+
+## Other clients
+
+### HTTP
+
+Start the HTTP server as shown for Claude Code. You can also install a pinned version globally:
+
+```bash
+npm install --global @yunusemregul/jira-mcp@1.4.0
 jira-mcp
 ```
 
-The Web UI opens at `http://127.0.0.1:18433`. Add a Jira site, email, and API token there.
-
-```text
-Options:
-  -p, --port    Port to listen on (default: 18433, env: PORT)
-      --host    Host to bind (default: 127.0.0.1, env: HOST)
-  -v, --version Print version
-  -h, --help    Show help
-```
-
-## Connect an MCP client
-
-### Codex
+For Codex, run:
 
 ```bash
 codex mcp add jira-mcp --url http://127.0.0.1:18433/mcp
@@ -85,13 +136,7 @@ Or add this to `~/.codex/config.toml`:
 url = "http://127.0.0.1:18433/mcp"
 ```
 
-### Claude Code
-
-```bash
-claude mcp add --transport sse jira-mcp http://127.0.0.1:18433/mcp/sse
-```
-
-### Other Streamable HTTP clients
+For other Streamable HTTP clients:
 
 ```json
 {
@@ -104,6 +149,25 @@ claude mcp add --transport sse jira-mcp http://127.0.0.1:18433/mcp/sse
 ```
 
 Some MCP clients require OAuth discovery even for a local server. Jira MCP exposes the same auto-approve compatibility endpoints as `hac-mcp`. They do not authenticate or authorize Jira access; the loopback bind is the security boundary.
+
+### stdio
+
+`--stdio` needs version 1.4.0 or newer. Set your client's command to `npx` with the arguments `--yes`, `@yunusemregul/jira-mcp@1.4.0` and `--stdio`. Pass the three `JIRA_MCP_*` settings from [stdio settings](#stdio-settings-and-precedence) as environment variables. Your client may store them unencrypted.
+
+### Pin the version
+
+Use an exact version for anything that starts automatically, not `@latest`. With `@latest`, new code can run with access to your Jira account without you choosing to update. Update by changing the version number after reading the [changelog](CHANGELOG.md).
+
+### Command-line options
+
+```text
+Options:
+      --stdio   Serve MCP over stdin/stdout without HTTP, a port or the Web UI
+  -p, --port    Port to listen on (default: 18433, env: PORT)
+      --host    Host to bind (default: 127.0.0.1, env: HOST)
+  -v, --version Print version
+  -h, --help    Show help
+```
 
 ## Available tools
 
@@ -149,11 +213,27 @@ The CLI accepts these optional environment variables:
 | `JIRA_REQUEST_TIMEOUT_MS` | `30000` | Jira HTTP request timeout |
 | `JIRA_MAX_ATTACHMENT_BYTES` | `20971520` | Maximum attachment download size (applies to `read_attachment` and `download_attachment`) |
 | `JIRA_MCP_DATA_DIR` | `~/.jira-mcp` | Config directory; primarily useful for tests/isolated runs |
+| `JIRA_MCP_FILES_DIR` | stdio: `jira-mcp-attachments` in the OS temp directory; HTTP: working directory | Base folder for relative attachment upload and download paths |
 | `JIRA_MARKITDOWN_CMD` | `markitdown` (falls back to `uvx markitdown`) | Command used by `attachment_to_markdown` |
 | `JIRA_MARKITDOWN_TIMEOUT_MS` | `120000` | `attachment_to_markdown` conversion timeout |
 | `JIRA_MARKITDOWN_MAX_CHARS` | `200000` | Max Markdown characters returned by `attachment_to_markdown` |
 
+### stdio settings and precedence
+
+| Variable | Purpose |
+|---|---|
+| `JIRA_MCP_SITE_URL` | Jira site URL, HTTPS only |
+| `JIRA_MCP_EMAIL` | Atlassian account email |
+| `JIRA_MCP_API_TOKEN` | Atlassian API token |
+
+- **`--stdio` (including the extension)** uses only these variables and never reads or writes `sites.json`. If one is missing or invalid, tools that access Jira and `list_sites` return an error naming the problem. The server never falls back to a saved account.
+- **HTTP mode** uses only `sites.json` and ignores these three variables.
+
+In stdio mode, the site ID is based on the site URL. It stays the same across restarts and changes with the URL, so the site remembered in a draft from another Jira site is rejected. Comment drafts are still saved under `~/.jira-mcp/drafts`.
+
 ## Release Notes
+
+**v1.4.0** - Claude Desktop extension (`.mcpb`) and `--stdio` mode.
 
 **v1.3.1** - Web UI shows the running server version next to the "Jira MCP" title, setup guide, and tools modal.
 
@@ -162,7 +242,8 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 ## Security
 
 - Keep the default loopback bind. Setting `HOST=0.0.0.0` exposes an unauthenticated local MCP service and Web UI; only do this behind a trusted authenticated reverse proxy.
-- API tokens are stored locally in plaintext because the server must use them. The config directory is forced to mode `0700` and `sites.json` to `0600` on POSIX systems.
+- In stdio mode, the server opens no port. It keeps the token in memory, removes it from its own environment variables so child processes do not inherit it, and never writes it to disk or logs. Claude Desktop stores the token because the extension marks it as sensitive; Anthropic documents that such values are encrypted with the operating system's secure storage.
+- In HTTP mode, API tokens are stored locally in plaintext because the server must use them. The config directory is forced to mode `0700` and `sites.json` to `0600` on POSIX systems.
 - API responses never return saved tokens. When editing a site, leave the token field blank to retain the existing token.
 - Jira site URLs must use HTTPS and cannot embed credentials.
 - The local OAuth compatibility endpoints auto-approve clients and are not a security mechanism.
@@ -177,6 +258,21 @@ npm ci
 npm run verify
 npm start
 ```
+
+### Build the Claude Desktop extension
+
+```bash
+npm ci
+npm run build:mcpb
+```
+
+This creates `dist/jira-mcp-<version>.mcpb`, which is ignored by Git. The build:
+
+- copies only the listed runtime files and installs production dependencies from `package-lock.json`;
+- takes the manifest's version and Node.js requirement from `package.json`, and its tool list from `tools/`, so they stay in sync;
+- validates and packs with the pinned official `@anthropic-ai/mcpb` tool.
+
+Edit `mcpb/manifest.template.json` to change the form. The same source and lockfile give the same bundle contents, but archive timestamps change the `.mcpb` checksum on each build. The bundle is not signed.
 
 `npm run verify` runs ESLint and the Node test suite. `npm publish` runs the same checks automatically through `prepublishOnly`.
 

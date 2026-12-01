@@ -8,3 +8,5 @@ npm-debug.log*
 coverage/
 .cache/
 *.tgz
+dist/
+*.mcpb

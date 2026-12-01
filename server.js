@@ -1,21 +1,20 @@
 import express from 'express';
 import { createServer } from 'http';
-import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import { dirname, join, resolve } from 'path';
 import { homedir } from 'os';
 import { randomUUID } from 'crypto';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { SSEServerTransport } from '@modelcontextprotocol/sdk/server/sse.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import { listSites, getSite, createSite, updateSite, deleteSite } from './storage.js';
-import { normalizeSiteUrl, testConnection } from './jira.js';
-import { registerAllTools, tools as allTools } from './tools/index.js';
+import { testConnection } from './jira.js';
+import { createMcpInstance, version } from './mcp.js';
+import { normalizeSiteInput } from './site-input.js';
+import { tools as allTools } from './tools/index.js';
 import { getMcpLogBuffer, attachLogClient, detachLogClient, mcpLogSystem } from './tools/context.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const { version } = createRequire(import.meta.url)('./package.json');
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 18433;
 
@@ -31,13 +30,6 @@ const HOST = process.env.HOST?.trim() || DEFAULT_HOST;
 const PORT = parsePort(process.env.PORT);
 const CONFIG_FILE = join(process.env.JIRA_MCP_DATA_DIR || join(homedir(), '.jira-mcp'), 'sites.json');
 
-// ─── MCP server factory ───────────────────────────────────────────────────────
-function createMcpInstance(getClientLabel) {
-  const mcp = new McpServer({ name: 'jira-mcp', version }, { timeout: 60000 });
-  registerAllTools(mcp, getClientLabel);
-  return mcp;
-}
-
 let clientCounter = 0;
 function clientLabel(session) {
   const num = `Client #${session.clientNum}`;
@@ -45,6 +37,8 @@ function clientLabel(session) {
   if (!v) return num;
   return `${num} · ${v.title || v.name} ${v.version}`;
 }
+
+export { normalizeSiteInput };
 
 // ─── Express ──────────────────────────────────────────────────────────────────
 export const app = express();
@@ -107,27 +101,6 @@ app.post('/token', (_req, res) => {
     expires_in: 86400,
   });
 });
-
-function requiredString(value, label, maxLength) {
-  const result = typeof value === 'string' ? value.trim() : '';
-  if (!result) throw new Error(`${label} is required.`);
-  if (result.length > maxLength) throw new Error(`${label} is too long.`);
-  return result;
-}
-
-export function normalizeSiteInput(body, { requireToken = true } = {}) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Invalid site payload.');
-  const siteUrl = normalizeSiteUrl(requiredString(body.siteUrl, 'Site URL', 2048));
-  const name = requiredString(body.name, 'Name', 100);
-  const username = requiredString(body.username, 'Email', 320);
-  if (!username.includes('@')) throw new Error('Email must be a valid Atlassian account email.');
-
-  const token = typeof body.token === 'string' ? body.token.trim() : '';
-  if (requireToken && !token) throw new Error('API token is required.');
-  if (token.length > 4096) throw new Error('API token is too long.');
-
-  return { siteUrl, name, username, ...(token ? { token } : {}) };
-}
 
 function publicSite(site) {
   const { token, ...safe } = site;

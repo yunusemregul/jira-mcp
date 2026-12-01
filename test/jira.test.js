@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { collectMediaIds, normalizeSiteUrl, searchIssues, textToAdf } from '../jira.js';
+import { collectMediaIds, normalizeSiteUrl, safeBasename, searchIssues, textToAdf } from '../jira.js';
 
 const site = {
   siteUrl: 'https://example.atlassian.net',
@@ -50,4 +50,12 @@ test('ADF helpers preserve text and collect media IDs', () => {
   });
   const ids = collectMediaIds({ type: 'doc', content: [{ type: 'media', attrs: { id: 'media-1' } }] });
   assert.deepEqual([...ids], ['media-1']);
+});
+
+test('attachment filenames are safe on Windows and unchanged elsewhere', () => {
+  assert.equal(safeBasename('Shot 10:30?.png', 'x', 'win32'), 'Shot 10_30_.png');
+  assert.equal(safeBasename('CON.txt', 'x', 'win32'), '_CON.txt');
+  assert.equal(safeBasename('report. ', 'x', 'win32'), 'report');
+  assert.equal(safeBasename('..\\..\\a.txt', 'x', 'win32'), 'a.txt');
+  assert.equal(safeBasename('Shot 10:30?.png', 'x', 'darwin'), 'Shot 10:30?.png');
 });

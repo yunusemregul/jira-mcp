@@ -18,7 +18,7 @@ export const tool = {
   inputSchema: {
     siteId: z.string().describe('Site ID from list_sites'),
     attachmentId: z.string().describe('Attachment ID (from get_attachments)'),
-    destPath: z.string().optional().describe('Exact output file path (absolute, or resolved from the server cwd). Overrides destDir and the original filename.'),
+    destPath: z.string().optional().describe('Exact output file path (absolute, or resolved from JIRA_MCP_FILES_DIR: a temp folder in stdio mode, the server cwd otherwise). Overrides destDir and the original filename.'),
     destDir: z.string().optional().describe('Directory to save the attachment into, keeping its original filename. Defaults to the OS temp directory.'),
   },
   handler: async ({ siteId, attachmentId, destPath, destDir }) => {

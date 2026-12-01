@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-12-01
+
+### Added
+
+- Claude Desktop extension (`.mcpb`) with a settings form for the Jira site URL, email and API token, built with `npm run build:mcpb`.
+- `--stdio` mode, which opens no port or Web UI and exits when the client disconnects. It uses only `JIRA_MCP_SITE_URL`, `JIRA_MCP_EMAIL` and `JIRA_MCP_API_TOKEN`, and never reads `sites.json`. HTTP mode ignores these variables.
+- `JIRA_MCP_FILES_DIR` sets the base folder for relative attachment paths. It defaults to a temp folder in stdio mode; HTTP mode still uses the working directory.
+
+### Changed
+
+- The README has separate setup sections for Claude Desktop, Claude Code and other clients, and recommends pinned versions for automatic startup.
+- Updated production dependencies, including the MCP SDK and Zod, to versions with security fixes.
+
+### Fixed
+
+- On Windows, downloaded attachments whose names contain characters or reserved names that Windows does not allow are now saved under a safe name.
+
 ## [1.3.1] - 2026-08-21
 
 ### Changed

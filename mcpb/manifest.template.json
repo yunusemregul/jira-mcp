@@ -1,0 +1,59 @@
+{
+  "manifest_version": "0.3",
+  "name": "jira-mcp",
+  "display_name": "Jira MCP",
+  "description": "Search, read, create and update Jira Cloud issues from Claude Desktop",
+  "long_description": "Runs locally on your computer and connects directly to Jira Cloud with your Atlassian account email and API token. Claude can do whatever your Jira account is allowed to do, so review write actions before approving them.\n\nConverting attachments to Markdown also needs the optional markitdown program. All other tools work without it.",
+  "author": {
+    "name": "Yunus Emre Gül",
+    "url": "https://github.com/yunusemregul"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yunusemregul/jira-mcp.git"
+  },
+  "homepage": "https://github.com/yunusemregul/jira-mcp#readme",
+  "documentation": "https://github.com/yunusemregul/jira-mcp#claude-desktop",
+  "support": "https://github.com/yunusemregul/jira-mcp/issues",
+  "license": "SEE LICENSE IN LICENSE",
+  "keywords": ["jira", "jira-cloud", "atlassian"],
+  "privacy_policies": ["https://www.atlassian.com/legal/privacy-policy"],
+  "server": {
+    "type": "node",
+    "entry_point": "bin/jira-mcp.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/bin/jira-mcp.mjs", "--stdio"],
+      "env": {
+        "JIRA_MCP_SITE_URL": "${user_config.site_url}",
+        "JIRA_MCP_EMAIL": "${user_config.email}",
+        "JIRA_MCP_API_TOKEN": "${user_config.api_token}"
+      }
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin", "win32"],
+    "runtimes": {}
+  },
+  "user_config": {
+    "site_url": {
+      "type": "string",
+      "title": "Jira site URL",
+      "description": "The start of your Jira address only, for example https://your-company.atlassian.net",
+      "required": true
+    },
+    "email": {
+      "type": "string",
+      "title": "Atlassian account email",
+      "description": "The email address you use to sign in to Jira",
+      "required": true
+    },
+    "api_token": {
+      "type": "string",
+      "title": "Atlassian API token",
+      "description": "Create one at https://id.atlassian.com/manage-profile/security/api-tokens with \"Create API token\" (without scopes)",
+      "sensitive": true,
+      "required": true
+    }
+  }
+}
